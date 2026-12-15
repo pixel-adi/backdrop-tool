@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunnel backdrop generator</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet studio tool; the render is the only loud thing.
+   IDEA: a broadcast graphics workstation, viewer on the left, control rack on the right.
+   PICTURE: the live tunnel, letterboxed to the exact output aspect.
+   COLOUR and TYPE: graphite chrome, amber #FCAA1C as the only accent; Manrope.
+   LAYOUT: viewer + transport bar, scrolling rack of folding sections; stacks under 900px. */
+:root{color-scheme:dark;--bg:#0e0f11;--rack:#16181b;--line:#26292e;--ink:#e9e7e2;--mute:#9a9da3;--acc:#FCAA1C}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body[data-subj=globe] [data-subj=tunnel],body[data-subj=tunnel] [data-subj=globe]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Manrope,system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100vh}
+.view{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+header{display:flex;align-items:baseline;gap:12px;padding:14px 18px 6px}
+h1{font-size:17px;font-weight:700;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--mute);font-size:13px}
+#stage{position:relative;display:grid;place-items:center;min-height:0;background:repeating-conic-gradient(#121316 0 25%,#0f1012 0 50%) 0 0/18px 18px}
+#c{display:block;box-shadow:0 10px 40px #0009;cursor:grab;touch-action:none}
+#c:active{cursor:grabbing}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px 14px;border-top:1px solid var(--line)}
+.transport input[type=range]{flex:1 1 200px}
+#time,#fpsMeter{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;white-space:nowrap}
+button,select,input[type=number],textarea{font:inherit;color:var(--ink);background:#1d2024;border:1px solid #30343a;border-radius:8px}
+button{padding:8px 14px;min-height:38px;cursor:pointer;font-weight:600}
+button:hover{border-color:#4a4f57}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary{background:var(--acc);color:#1a1206;border-color:var(--acc)}
+.primary:hover{background:#ffbb3d}
+button:disabled{opacity:.45;cursor:default}
+select{padding:7px 8px;min-height:36px;width:100%}
+aside{background:var(--rack);border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+aside.drop{outline:2px dashed var(--acc);outline-offset:-6px}
+details{border-bottom:1px solid var(--line)}
+summary{padding:13px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";color:var(--mute);font-weight:500}
+details[open]>summary::after{content:"–"}
+.grp{padding:0 18px 14px;display:grid;gap:10px}
+.row label{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:12.5px;margin-bottom:3px}
+.row label small{color:#7d8188;font-size:11.5px;text-align:right}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 72px 18px;gap:8px;align-items:center}
+.rng span{color:var(--mute);font-size:12px}
+input[type=number]{padding:5px 6px;width:100%;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{accent-color:var(--acc);width:100%;height:22px}
+input[type=color]{width:100%;height:34px;border:1px solid #30343a;border-radius:8px;background:#1d2024;padding:2px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px}
+.chk input{accent-color:var(--acc);width:18px;height:18px}
+.note{color:var(--mute);font-size:12.5px}
+.shapes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.sh{display:grid;place-items:center;aspect-ratio:1;padding:0;min-height:0;border-radius:8px;border:1px solid #30343a;background:#1d2024;color:var(--mute);cursor:pointer;position:relative;overflow:hidden}
+.sh.on{border-color:var(--acc);color:var(--acc);background:#2a2214}
+.sh input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#shapePrev{font-size:20px;line-height:1}
+#shapePrev canvas{width:24px;height:24px;display:block}
+.pal{display:grid;gap:6px}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) 64px 38px;gap:6px}
+.sw button{padding:0;min-height:34px;color:var(--mute)}
+.palbtns{display:flex;gap:6px}.palbtns button{flex:1;font-size:12.5px;padding:6px}
+.exp{padding:14px 18px 20px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.exp h2{font-size:15px;margin:0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#durRow button{align-self:end;min-height:34px}
+.grid3 label{font-size:12px;color:var(--mute);display:grid;gap:3px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1 1 auto}
+.prog{height:4px;background:#24272c;border-radius:4px;overflow:hidden}#bar{height:100%;width:0;background:var(--acc);transition:width .2s}
+#status{color:var(--mute);font-size:12.5px;min-height:1.4em}
+#expInfo{color:#7d8188;font-size:12px;font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:64px;padding:8px;font-size:12px}
+.tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--rack);border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-radius:0;background:none;min-height:46px;color:var(--mute);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.seg{display:flex;border:1px solid #30343a;border-radius:9px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:#1d2024;color:var(--mute);min-height:38px;padding:6px 12px}
+.seg button+button{border-left:1px solid #30343a}
+.seg button.on,.seg button[aria-pressed=true]{background:#2a2214;color:var(--acc)}
+.tools{flex:none}
+#frame{position:relative;line-height:0}
+#guide{position:absolute;inset:0;pointer-events:none;background:
+ linear-gradient(#fff6,#fff6) 33.333% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 66.666% 0/1px 100% no-repeat,
+ linear-gradient(#fff6,#fff6) 0 33.333%/100% 1px no-repeat,linear-gradient(#fff6,#fff6) 0 66.666%/100% 1px no-repeat,
+ linear-gradient(var(--acc),var(--acc)) 50% 50%/1px 24px no-repeat,linear-gradient(var(--acc),var(--acc)) 50% 50%/24px 1px no-repeat;
+ outline:1px dashed #fff5;outline-offset:-5%}
+#c[data-tool=move]{cursor:move}#c[data-tool=roll]{cursor:ew-resize}
+.wh{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;align-items:end}
+.wh label{font-size:12px;color:var(--mute);display:grid;gap:3px}.wh button{padding:0;min-height:34px}
+.tpl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tp{border:1px solid #30343a;border-radius:10px;background:#1d2024;display:grid}
+.tp.on{border-color:var(--acc)}
+.tpsel{border:0;background:none;display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;text-align:left;padding:10px 10px 4px;min-height:0;font-weight:500}
+.tpsel i{grid-row:1/3;align-self:center;justify-self:center;border:1.5px solid var(--mute);border-radius:2px}
+.tp.on .tpsel i{border-color:var(--acc);background:#fcaa1c33}
+.tpsel b{font-size:13px;font-weight:700}.tpsel small{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tpchk{display:flex;gap:6px;align-items:center;padding:2px 10px 8px 48px;font-size:12px;color:var(--mute);cursor:pointer}
+.tpchk input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+header{flex-wrap:wrap}.hbtns{margin-left:auto;display:flex;gap:6px;order:3}.hbtns button{min-height:32px;padding:4px 12px;font-size:13px}
+#refOverlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;mix-blend-mode:normal}
+.filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:42px;border:1px dashed #4a4f57;border-radius:8px;color:var(--ink);font-weight:600;cursor:pointer;padding:6px 10px;text-align:center}
+.filebtn:hover{border-color:var(--acc)}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ref{padding:0;gap:8px}
+.simple{padding:0 18px 18px}
+.presenting #stage{background:#000}.presenting #c{box-shadow:none;cursor:default}.presenting #guide,.presenting #refOverlay{display:none!important}
+#stage.idle #c{cursor:none}
+.forms{display:grid;gap:10px;padding:14px 0 16px;border-bottom:1px solid var(--line)}.forms h2,.exp h2{font-size:15px;margin:0}
+.fsave{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#1d2024;border:1px solid #30343a;border-radius:8px;padding:8px 10px;min-height:40px}
+.flist{display:grid;gap:8px;max-height:360px;overflow-y:auto}
+.fcard{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid #30343a;border-radius:10px;padding:6px;background:#1d2024}
+.fcard img{width:96px;height:54px;object-fit:cover;border-radius:6px;background:#0b0c0e}
+.fmeta{display:grid}.fmeta b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fmeta small{color:var(--mute);font-size:11.5px}
+.facts{display:flex;gap:4px}.facts button{min-height:32px;padding:4px 10px;font-size:12.5px}.ghost{background:none;color:var(--mute)}
+.filebtn.sm{min-height:38px;border-style:solid;border-color:#30343a;font-size:13.5px;flex:1}
+.seg button{padding:6px 8px}
+@media (max-width:900px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto}.view{height:72vh}aside{border-left:0;border-top:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="view">
+    <header><h1>Tunnel backdrop generator</h1><span class="hbtns"><button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button></span><p>Drag to place, scroll to zoom, hold Ctrl or Alt for fine control, arrow keys nudge 1px. Double-click the view to recentre.</p></header>
+    <div id="stage"><div id="frame"><canvas id="c"></canvas><img id="refOverlay" alt="" hidden><div id="guide" hidden></div></div></div>
+    <div class="transport">
+      <div class="seg tools" role="group" aria-label="Mouse tool"><button type="button" data-tool="move" title="Move: drag to place the tunnel (M)">Move</button><button type="button" data-tool="orbit" title="Orbit: drag to swing the camera (O)">Orbit</button><button type="button" data-tool="roll" title="Roll: drag to tilt (R)">Roll</button></div>
+      <label class="chk" title="Show thirds and centre guides"><input type="checkbox" id="guides"> Guides</label>
+      <button type="button" id="play">Pause</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Loop position">
+      <span id="time">0.00 / 12.0s</span>
+      <select id="qual" style="width:auto" aria-label="Preview quality"><option value="0.5">Fast preview</option><option value="1" selected>Full preview</option></select>
+      <span id="fpsMeter"></span>
+      <button type="button" id="present" title="Fullscreen live output. Esc to exit.">Present</button>
+      <button type="button" id="goExport" class="primary">Export</button>
+    </div>
+  </section>
+  <aside id="panel">
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="simple" aria-selected="true">Simple</button><button type="button" role="tab" data-tab="design" aria-selected="false">Advanced</button><button type="button" role="tab" data-tab="export" aria-selected="false">Export</button></div>
+    <div id="tab-simple" class="grp simple">
+      <div class="forms"><h2>My formations</h2>
+        <div class="fsave"><input id="fname" type="text" maxlength="80" placeholder="Name this formation" aria-label="Formation name"><button type="button" id="fsaveBtn" class="primary">Save</button></div>
+        <div id="flist" class="flist"></div>
+        <div class="btns"><button type="button" id="fexp">Download all</button><label class="filebtn sm"><input type="file" id="fimp" accept=".json,application/json"><span>Import</span></label></div>
+        <p class="note" id="fnote"></p>
+      </div><div id="simple-body" class="grp" style="padding:14px 0 0"></div><p class="note">Everything here is also in Advanced, with many more settings.</p></div>
+    <div id="tab-design" hidden>
+      <div id="panel-body"></div>
+      <details><summary>Save and share settings</summary><div class="grp">
+        <div class="btns"><button type="button" id="copyJson">Copy settings</button><button type="button" id="saveJson">Save .json</button><button type="button" id="reset">Reset all</button></div>
+        <textarea id="json" placeholder="Paste settings here to restore a scene"></textarea>
+        <button type="button" id="applyJson">Apply pasted settings</button>
+      </div></details>
+    </div>
+    <div id="tab-export" class="exp" hidden>
+      <h2>Format</h2>
+      <div class="seg"><button type="button" data-f="png">PNG still</button><button type="button" data-f="jpg">JPG still</button><button type="button" data-f="svg">SVG vector</button><button type="button" data-f="mp4">MP4 loop</button></div>
+      <p class="note" id="svgNote" hidden>Every dot becomes its own vector shape with its colour, so you can edit it in Illustrator or Figma. Glow and grain are raster effects, so they are left out.</p>
+      <div id="introOpts" class="grp" style="padding:0"><label class="chk"><input type="checkbox" id="incIntro"> Start with the build-in (time set in Advanced)</label><label class="chk"><input type="checkbox" id="incOutro"> End with the dissolve</label></div>
+      <label class="chk" id="trRow"><input type="checkbox" id="transparent"> Transparent background (no glow)</label>
+      <div class="grid3" id="vidOpts">
+        <label>Frame rate<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option selected>60</option></select></label>
+        <label>Bitrate Mbps<input type="number" id="mbps" min="2" max="300"></label>
+        <label>Video length<select id="durMode"><option value="loops">Whole loops</option><option value="time">Total time</option></select></label>
+      </div>
+      <div class="grid3" id="durRow">
+        <label id="loopsL">Loops in file<input type="number" id="loops" min="1" max="200"></label>
+        <label id="totalL">Total seconds<input type="number" id="totalSec" min="1" max="3600" step="0.5"></label>
+        <button type="button" id="fitLen" title="Adjusts master speed slightly so whole loops fill this time exactly, so the video still loops seamlessly">Make it loop</button>
+      </div>
+      <p class="note" id="durNote"></p>
+      <h2>Current size</h2>
+      <div class="wh"><label>Width<input type="number" id="outW" min="16" max="16384" step="2"></label><button type="button" id="swap" title="Swap width and height" aria-label="Swap width and height">⇄</button><label>Height<input type="number" id="outH" min="16" max="16384" step="2"></label></div>
+      <div id="expInfo"></div>
+      <button type="button" id="expNow" class="primary expbtn">Export</button>
+      <button type="button" id="expBatch" class="expbtn">Export ticked sizes</button>
+      <button type="button" id="cancel" hidden>Cancel</button>
+      <div class="prog"><div id="bar"></div></div>
+      <div id="status">Stills use the current loop position. Videos render every frame exactly, so the loop is seamless.</div>
+      <h2>Size templates</h2>
+      <p class="note">Click a template to preview and export at that size. Tick several to export them all in one .zip.</p>
+      <div id="tpl" class="tpl"></div>
+    </div>
+  </aside>
+</div>
+<script src="app.js?v=66790232e0"></script>
+</body>
+</html>
